@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>黒ひげWiki一発</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+    /* VOICE: にぎやかなパーティーゲーム。声に出して遊ぶ、テンポ重視
+       IDEA: 伏せ字だらけの百科事典の1ページ＋おもちゃの樽。リンクを開けるたびに剣が刺さる
+       PICTURE: 赤い樽と海賊、その下に黒塗り・青塗りの概要文
+       COLOUR and TYPE: 樽の赤 #c8102e、墨の黒、リンクの青 #2563d9。Dela Gothic One + Zen Kaku Gothic New
+       LAYOUT: 上に樽、下に記事カードと操作。スマホ1列 */
+    :root {
+        color-scheme: light dark;
+        --bg: light-dark(#fff8ef, #1b1210);
+        --ink: light-dark(#22160f, #f6ece2);
+        --card: light-dark(#ffffff, #2a1d18);
+        --line: light-dark(#ead9c4, #4a3529);
+        --red: #c8102e;
+        --red2: #8f0a20;
+        --blue: #2563d9;
+        --blueT: light-dark(#1d4fb0, #8fb4ff);
+        --mask: light-dark(#111, #000);
+        --gold: #f2b705;
+        --muted: light-dark(#6d5848, #c2ad9c)
+    }
+
+    :root[data-theme=light] {
+        color-scheme:light
+    }
+
+    :root[data-theme=dark] {
+        color-scheme: dark
+    }
+
+    * {
+        box-sizing: border-box;
+        min-width: 0
+    }
+
+    body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.6 "Zen Kaku Gothic New", system-ui, sans-serif;
+        overflow-x: clip
+    }
+
+    h1, h2, .disp {
+        font-family: "Dela Gothic One", sans-serif;
+        font-weight: 400;
+        line-height: 1.1;
+        margin: 0;
+        text-wrap: balance
+    }
+
+    h1 {
+        font-size:clamp(30px, 6vw, 46px)
+    }
+
+    h2 {
+        font-size: 24px;
+        margin-bottom: 12px
+    }
+
+    .top {
+        background: var(--red);
+        color: #fff;
+        padding: 20px max(5vw, 16px) 0;
+        text-align: center;
+        overflow: hidden
+    }
+
+    .top p {
+        margin: 6px 0 0;
+        opacity: .9;
+        font-size: 14px
+    }
+
+    .stage {
+        position: relative;
+        height: 200px;
+        max-width: 380px;
+        margin: 8px auto 0
+    }
+
+    .stage svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible
+    }
+
+    .pop #pirate {
+        animation: pop 1.2s cubic-bezier(.2, .9, .3, 1) forwards
+    }
+
+    @keyframes pop {
+        0% {
+            transform:translateY(0)
+        }
+
+        40% {
+            transform:translateY(-150px) rotate(-25deg)
+        }
+
+        100% {
+            transform: translateY(-110px) rotate(-200deg)
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .pop #pirate {
+            animation: none;
+            transform: translateY(-60px)
+        }
+    }
+
+    main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 22px max(4vw, 14px) 60px
+    }
+
+    .panel {
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 18px;
+        padding: 18px;
+        margin-bottom: 16px
+    }
+
+    .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center
+    }
+
+    button, input, textarea {
+        font: inherit;
+        font-size: 16px;
+        color: inherit
+    }
+
+    button {
+        min-height: 44px;
+        padding: 8px 16px;
+        border-radius: 12px;
+        border: 2px solid var(--line);
+        background: var(--card);
+        cursor: pointer;
+        font-weight: 700
+    }
+
+    button:disabled {
+        opacity: .45;
+        cursor: default
+    }
+
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 2px
+    }
+
+    .pri {
+        background: var(--red);
+        border-color: var(--red2);
+        color: #fff
+    }
+
+    .big {
+        width: 100%;
+        font-size: 19px;
+        min-height: 56px
+    }
+
+    input, textarea {
+        width: 100%;
+        min-height: 44px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        border: 2px solid var(--line);
+        background: var(--bg)
+    }
+
+    textarea {
+        min-height: 130px
+    }
+
+    .players {
+        display: grid;
+        gap: 8px;
+        margin: 10px 0
+    }
+
+    .players .row {
+        flex-wrap:nowrap
+    }
+
+    .players input {
+        flex: 1
+    }
+
+    .x {
+        min-width: 44px;
+        padding: 0
+    }
+
+    .seg {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin: 10px 0
+    }
+
+    .seg button[aria-pressed=true] {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink)
+    }
+
+    .small {
+        font-size: 14px;
+        color: var(--muted)
+    }
+
+    .turn {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: baseline;
+        margin-bottom: 12px
+    }
+
+    .turn .disp {
+        font-size: 26px
+    }
+
+    .tag {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 99px;
+        background: var(--gold);
+        color: #22160f;
+        font-weight: 900;
+        font-size: 14px
+    }/* 記事 */
+
+    .wiki {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 16px;
+        background: light-dark(#fff, #1f1512);
+        font-family: "Zen Kaku Gothic New", serif;
+        font-size: 17px;
+        line-height: 1.95;
+        word-break: break-all
+    }
+
+    .wiki .h {
+        font-size: 22px;
+        border-bottom: 1px solid var(--line);
+        margin: 0 0 8px;
+        padding-bottom: 4px;
+        line-height: 1.5
+    }
+
+    .wiki p {
+        margin: 0 0 .6em
+    }
+
+    .m {
+        display: inline-block;
+        width: 1em;
+        height: 1.15em;
+        vertical-align: -.2em;
+        background: var(--mask);
+        margin: 0 .5px;
+        border-radius: 1px
+    }
+
+    .lk {
+        cursor: pointer;
+        border-radius: 3px
+    }
+
+    .lk .m {
+        background: var(--blue)
+    }
+
+    .lk.sel {
+        outline: 3px solid var(--gold);
+        outline-offset: 1px
+    }
+
+    .lk.op {
+        color: var(--blueT);
+        font-weight: 700;
+        cursor: default;
+        background: light-dark(#e6eefc, #1b2a48);
+        padding: 0 2px
+    }
+
+    .lk.last {
+        outline: 3px solid var(--red);
+        outline-offset: 1px
+    }
+
+    .lk.done {
+        cursor: default
+    }
+
+    .peekon .m {
+        background: none;
+        width: auto;
+        height: auto;
+        vertical-align: baseline;
+        margin: 0
+    }
+
+    .peekon .m::after {
+        content: attr(data-c)
+    }
+
+    .peekon .lk .m {
+        color: var(--blueT);
+        text-decoration: underline
+    }
+
+    .secret {
+        border: 3px solid var(--red);
+        background: light-dark(#fff0f2, #3a1218)
+    }
+
+    .answer {
+        font-family: "Dela Gothic One";
+        font-size: clamp(26px, 6vw, 38px);
+        margin: 6px 0 2px
+    }
+
+    .score {
+        width: 100%;
+        border-collapse: collapse
+    }
+
+    .score td, .score th {
+        padding: 8px 6px;
+        border-bottom: 1px solid var(--line);
+        text-align: left
+    }
+
+    .score .r {
+        text-align: right
+    }
+
+    .hide {
+        display: none !important
+    }
+
+    .center {
+        text-align: center
+    }
+
+    .boom {
+        font-family: "Dela Gothic One";
+        font-size: clamp(32px, 9vw, 56px);
+        color: var(--red);
+        text-align: center;
+        margin: 4px 0
+    }
+
+    .ok {
+        color: #1f8a4c;
+        font-weight:700
+    }
+
+    .ng {
+        color: var(--red);
+        font-weight: 700
+    }
+
+    details summary {
+        cursor: pointer;
+        font-weight: 700;
+        min-height: 44px;
+        display: flex;
+        align-items: center
+    }
+
+    ol {
+        padding-left: 1.3em
+    }
+
+    a {
+        color: var(--blueT)
+    }
+    </style>
+    <style>
+    code {
+        background: var(--line);
+        padding: 1px 4px;
+        border-radius: 4px
+    }
+
+    .mode {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 16px
+    }
+
+    .mode button {
+        min-height: 64px;
+        font-size: 17px
+    }
+
+    .mode button[aria-pressed=true] {
+        background: var(--red);
+        border-color: var(--red2);
+        color: #fff
+    }
+
+    .code {
+        font-family: "Dela Gothic One";
+        font-size: clamp(34px, 9vw, 52px);
+        letter-spacing: .08em;
+        line-height: 1
+    }
+
+    .mem {
+        list-style: none;
+        padding: 0;
+        margin: 8px 0 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px
+    }
+
+    .mem li {
+        padding: 4px 10px;
+        border-radius: 99px;
+        border: 2px solid var(--line);
+        font-weight: 700;
+        font-size: 15px
+    }
+
+    .mem li.me {
+        border-color: var(--ink)
+    }
+
+    .mem li.k {
+        background: var(--gold);
+        color: #22160f;
+        border-color: var(--gold)
+    }
+
+    .mem li.cur {
+        border-color: var(--red)
+    }
+
+    .status {
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: light-dark(#fff1de, #3a2a20);
+        font-weight: 700
+    }
+
+    .err {
+        color: var(--red);
+        font-weight: 700
+    }
+
+    .hostbar {
+        border-top: 1px dashed var(--line);
+        margin-top: 14px;
+        padding-top: 10px
+    }
+    </style>
+</head>
+<body>
+    <header class="top">
+        <h1>黒ひげWiki一発</h1>
+        <p>伏せられた記事がバレないように、リンクを1つずつ開けろ</p>
+        <div class="stage" id="stage">
+            <svg viewBox="0 0 420 230" aria-hidden="true">
+                <defs>
+                    <linearGradient id="bar" x1="0" x2="1">
+                        <stop offset="0" stop-color="#7a0716"/>
+                        <stop offset=".35" stop-color="#e0233f"/>
+                        <stop offset=".6" stop-color="#c8102e"/>
+                        <stop offset="1" stop-color="#6b0613"/>
+                    </linearGradient>
+                    <linearGradient id="band" x1="0" x2="1">
+                        <stop offset="0" stop-color="#5b3a1c"/>
+                        <stop offset=".4" stop-color="#c79a5b"/>
+                        <stop offset="1" stop-color="#4a2e15"/>
+                    </linearGradient>
+                </defs>
+                <ellipse cx="210" cy="226" rx="120" ry="10" fill="#000" opacity=".25"/>
+                <g id="pirate">
+                    <circle cx="210" cy="78" r="38" fill="#f4c9a0"/>
+                    <path d="M170 70 Q210 36 250 70 L246 60 Q210 22 174 60Z" fill="#2b62c4"/>
+                    <circle cx="250" cy="64" r="7" fill="#2b62c4"/>
+                    <path d="M178 88 Q190 130 210 128 Q230 130 242 88 Q226 102 210 100 Q194 102 178 88Z" fill="#1d1d1d"/>
+                    <circle cx="196" cy="78" r="4" fill="#1d1d1d"/>
+                    <path d="M216 72 h16 v10 h-16z" fill="#1d1d1d"/>
+                    <path d="M174 74 L232 76" stroke="#1d1d1d" stroke-width="2"/>
+                    <path d="M200 98 Q210 104 220 98" stroke="#7a2a12" stroke-width="3" fill="none" stroke-linecap="round"/>
+                </g>
+                <path d="M120 112 Q110 170 120 222 L300 222 Q310 170 300 112Z" fill="url(#bar)"/>
+                <ellipse cx="210" cy="112" rx="90" ry="12" fill="#5a0410"/>
+                <rect x="114" y="130" width="192" height="12" rx="3" fill="url(#band)"/>
+                <rect x="114" y="196" width="192" height="12" rx="3" fill="url(#band)"/>
+                <g id="slots"></g>
+            </svg>
+        </div>
+    </header>
+
+    <main>
+        <section id="oEntry" class="panel">
+            <h2>部屋に入る</h2>
+            <label class="small" for="oName">あなたの名前</label>
+            <input id="oName" maxlength="12" placeholder="例：たろう">
+            <div class="row" style="margin-top:12px">
+                <button class="pri" id="oCreate">部屋を作る</button>
+            </div>
+            <p class="small" style="margin:14px 0 4px">または部屋コードで参加</p>
+            <div class="row" style="flex-wrap:nowrap">
+                <input id="oCode" maxlength="4" placeholder="4文字のコード" autocapitalize="off" autocomplete="off" style="flex:1">
+                <button id="oJoin">参加</button>
+            </div>
+            <p id="oMsg" class="small" style="margin-top:10px">準備中…</p>
+            <p class="small">
+                黒ひげの回答は口頭なので、通話（Discord・LINEなど）と一緒にどうぞ。URLの末尾に 
+                <code>#コード</code>
+                 を付けて送ると、コード入力を省けます。
+            </p>
+        </section>
+
+        <section id="oRoom" class="hide">
+            <div class="panel">
+                <div class="row" style="justify-content:space-between;align-items:flex-end">
+                    <div>
+                        <span class="small">部屋コード</span>
+                        <div class="code" id="oCodeShow"></div>
+                    </div>
+                    <div class="row">
+                        <button id="oInvite">招待リンクをコピー</button>
+                        <button id="oLeave">退出</button>
+                    </div>
+                </div>
+                <ul class="mem" id="oMem"></ul>
+            </div>
+            <div class="panel" id="oMain"></div>
+            <div class="panel" id="oScoreBox">
+                <h2>スコア</h2>
+                <table class="score">
+                    <thead>
+                        <tr>
+                            <th>名前</th>
+                            <th class="r">飛ばした</th>
+                            <th class="r">黒ひげで正解</th>
+                        </tr>
+                    </thead>
+                    <tbody id="oScore"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- お題入力（oMainに移動して使う） -->
+        <div id="oTopicTpl" class="hide">
+            <div class="row">
+                <button id="tFamous" class="pri">有名な記事からランダム</button>
+                <button id="tRandom">完全ランダム（難しい）</button>
+            </div>
+            <div class="row" style="margin-top:10px;flex-wrap:nowrap">
+                <input id="tTitle" placeholder="記事名を指定（例：富士山）" style="flex:1">
+                <button id="tFetch">取得</button>
+            </div>
+            <details style="margin-top:6px">
+                <summary class="small">Wikipediaから貼り付ける・手入力する</summary>
+                <textarea id="tPaste" placeholder="概要をコピーして貼り付け（中身は表示されません）&#10;手入力なら [[リンク]] のように書けます"></textarea>
+                <div class="row" style="margin-top:8px">
+                    <button id="tParse">手入力を読み込む</button>
+                </div>
+                <label class="small" for="tPasteTitle" style="display:block;margin-top:8px">記事名（答え）</label>
+                <input id="tPasteTitle" placeholder="例：富士山">
+            </details>
+            <p id="tInfo" class="small" style="margin-top:10px"></p>
+            <button class="pri big" id="tSubmit" disabled>このお題でスタート</button>
+        </div>
+
+        <details class="panel">
+            <summary>ルール</summary>
+            <ol>
+                <li>Wikipedia記事の概要文が、句読点と記号以外すべて黒、リンク部分は青で伏せられます。</li>
+                <li>黒ひげ以外のプレイヤーが1人1回ずつ順番に、青いリンクを1つ選んで開けます。</li>
+                <li>開けるたびに黒ひげは1回だけ回答できます（パス可）。</li>
+                <li>黒ひげが正解したら、最後に開けた人がアウト！</li>
+                <li>リンクを全部開けても当たらなければ黒ひげの負け。</li>
+            </ol>
+            <p class="small">
+                QuizKnockの動画企画を参考にした非公式の遊び場です。記事本文の出典：
+                <a href="https://ja.wikipedia.org/" target="_blank" rel="noopener">ウィキペディア日本語版</a>
+                （CC BY-SA 4.0）。
+            </p>
+        </details>
+    </main>
+
+    <script type="module">
+    /* ====== ここにFirebaseの設定を貼り付け ====== */
+    const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyA3x0Q-alLg5-oBPF7kmbROKcDUYAMM_NU",
+  authDomain: "sasa-kurohige.firebaseapp.com",
+  databaseURL: "https://sasa-kurohige-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "sasa-kurohige",
+  storageBucket: "sasa-kurohige.firebasestorage.app",
+  messagingSenderId: "713395132480",
+  appId: "1:713395132480:web:c36a763d2ece78d11ee7a5",
+  measurementId: "G-9PWN1W2Z1B"
+    };
+    /* =========================================== */
+    const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
+
+    const FAMOUS = ["富士山", "東京タワー", "東京スカイツリー", "織田信長", "徳川家康", "豊臣秀吉", "坂本龍馬", "聖徳太子", "紫式部", "夏目漱石", "芥川龍之介", "宮沢賢治", "レオナルド・ダ・ヴィンチ", "アルベルト・アインシュタイン", "トーマス・エジソン", "ナポレオン・ボナパルト", "カレーライス", "寿司", "ラーメン", "インスタントラーメン", "天ぷら", "味噌汁", "おにぎり", "たこ焼き", "うどん", "蕎麦", "餃子", "ハンバーガー", "ピッツァ", "納豆", "チョコレート", "コーヒー", "緑茶", "日本酒", "ジャイアントパンダ", "ペンギン", "ライオン", "キリン", "ゾウ", "イルカ", "クジラ", "ネコ", "イヌ", "カラス", "ミツバチ", "ティラノサウルス", "サクラ", "台風", "地震", "虹", "雷", "月", "太陽", "地球", "火星", "土星", "ブラックホール", "野球", "サッカー", "相撲", "柔道", "テニス", "オリンピック", "将棋", "囲碁", "麻雀", "ピアノ", "ギター", "鉛筆", "消しゴム", "眼鏡", "自転車", "飛行機", "新幹線", "信号機", "自動販売機", "コンビニエンスストア", "温泉", "花火", "年賀状", "クリスマス", "バレンタインデー", "ハロウィン", "七夕", "節分", "インターネット", "スマートフォン", "電子レンジ", "冷蔵庫", "テレビ", "エッフェル塔", "自由の女神像", "万里の長城", "姫路城", "厳島神社", "法隆寺", "鹿苑寺", "北海道", "沖縄県", "京都市", "琵琶湖", "屋久島"];
+    const BUILT = [
+    ["富士山", "富士山（ふじさん）は、[[静岡県]]と[[山梨県]]にまたがる[[活火山]]である。標高は3776mで、[[日本]]の最高峰として知られる。整った形の[[成層火山]]で、古くから[[信仰]]の対象とされ、[[葛飾北斎]]の『[[富嶽三十六景]]』など多くの芸術作品に描かれてきた。2013年に[[世界文化遺産]]に登録された。最後の噴火は1707年の[[宝永大噴火]]である。"],
+    ["東京タワー", "東京タワー（とうきょうタワー）は、[[東京都]][[港区]]の[[芝公園]]にある[[電波塔]]である。1958年に完成し、高さは333m。完成当時、[[パリ]]の[[エッフェル塔]]をしのぐ高さとして話題となった。[[昭和]]の[[高度経済成長]]を象徴する建造物とされ、[[東京スカイツリー]]の開業後も観光名所として親しまれている。"],
+    ["織田信長", "織田信長（おだ のぶなが）は、[[戦国時代]]から[[安土桃山時代]]にかけての[[武将]]、[[戦国大名]]。[[尾張国]]の出身。[[桶狭間の戦い]]で[[今川義元]]を破って台頭し、のちに[[室町幕府]]を事実上滅ぼした。[[楽市・楽座]]などの政策を進め、[[安土城]]を築いたが、1582年に家臣の[[明智光秀]]に背かれ、[[本能寺の変]]で自害した。"],
+    ["カレーライス", "カレーライスは、[[香辛料]]で味付けした煮込み料理を[[米飯]]にかけた料理。[[インド]]の料理を起源とし、[[イギリス]]を経由して[[明治時代]]の日本に伝わった。[[カレールウ]]の普及により家庭料理として定着し、[[学校給食]]の人気メニューでもある。付け合わせには[[福神漬]]や[[らっきょう]]が添えられることが多い。"],
+    ["ジャイアントパンダ", "ジャイアントパンダは、[[食肉目]][[クマ科]]に属する[[哺乳類]]。[[中華人民共和国]]の[[四川省]]などの山地に生息する。白と黒の体毛が特徴で、主に[[竹]]や[[笹]]を食べる。日本では1972年に[[上野動物園]]へ初めて来園し、大きなブームとなった。"],
+    ["将棋", "将棋（しょうぎ）は、2人で対戦する[[ボードゲーム]]の一種。9×9の盤に[[駒]]を並べ、相手の玉を先に[[詰み]]に追い込んだ側が勝ちとなる。取った駒を自分の駒として再び使える「[[持ち駒]]」のルールが大きな特徴である。プロの[[棋士]]は[[日本将棋連盟]]に所属し、[[名人]]や[[竜王]]などの[[タイトル]]を争う。"],
+    ["月", "月（つき）は、[[地球]]の唯一の[[自然衛星]]である。地球からの平均距離は約38万km。自ら光らず[[太陽]]の光を反射して輝き、約29.5日の周期で[[満ち欠け]]を繰り返す。表面には多数の[[クレーター]]が見られる。1969年には[[アポロ11号]]により、人類が初めて月面に降り立った。地球の[[潮汐]]に大きな影響を与えている。"],
+    ["寿司", "寿司（すし）は、[[酢]]で味付けした[[米飯]]に、魚介類などの具材を組み合わせた[[日本料理]]。[[握り寿司]]、[[巻き寿司]]、[[ちらし寿司]]など多くの種類がある。[[江戸時代]]に屋台で広まった握り寿司は「[[江戸前]]」と呼ばれる。現在では[[回転寿司]]の普及もあり、世界各地で食べられている。"],
+    ["新幹線", "新幹線（しんかんせん）は、日本の[[高速鉄道]]である。1964年、[[東京オリンピック]]の開幕直前に[[東海道新幹線]]が開業した。現在は[[JR]]各社が運行し、[[東北新幹線]]や[[九州新幹線]]などが各地を結ぶ。営業運転の最高速度は時速320kmに達する。"],
+    ["クフ王のピラミッド", "クフ王のピラミッドは、[[エジプト]]の[[ギザ]]にある[[ピラミッド]]で、[[古王国]]時代の[[ファラオ]]である[[クフ]]の墓とされる。紀元前2500年頃に建てられ、建造時の高さは約146mあった。[[世界の七不思議]]のうち現存する唯一のもので、近くには[[スフィンクス]]がある。"],
+    ["鹿苑寺", "鹿苑寺（ろくおんじ）は、[[京都市]]北区にある[[臨済宗]][[相国寺]]派の[[寺院]]。[[舎利殿]]が[[金箔]]で覆われていることから「金閣寺」の通称で知られる。[[室町幕府]]3代将軍の[[足利義満]]が造営した山荘を起源とし、[[北山文化]]を代表する建築である。1950年に放火で焼失し、この事件は[[三島由紀夫]]の小説の題材となった。"],
+    ["宮沢賢治", "宮沢賢治（みやざわ けんじ）は、[[岩手県]][[花巻市]]出身の[[詩人]]、[[童話]]作家。[[農学校]]の教師を務めながら創作を続けた。生前はほぼ無名だったが、没後に作品が広く知られるようになった。代表作に『[[銀河鉄道の夜]]』『[[注文の多い料理店]]』、「[[雨ニモマケズ]]」などがある。故郷の岩手を「[[イーハトーブ]]」と呼んだ。"],
+    ["チョコレート", "チョコレートは、[[カカオ豆]]を発酵・焙煎してすりつぶし、[[砂糖]]や[[ココアバター]]などを加えて固めた[[菓子]]。原料のカカオは[[中央アメリカ]]から南米にかけてが原産で、古くは飲み物として用いられた。日本では[[バレンタインデー]]に贈る習慣が広く定着している。"],
+    ["ナポレオン・ボナパルト", "ナポレオン・ボナパルトは、[[フランス]]の[[軍人]]、政治家。[[コルシカ島]]出身。[[フランス革命]]後の混乱の中で頭角を現し、1804年に[[皇帝]]に即位した。[[ナポレオン法典]]を制定するなど後世に大きな影響を残した。[[ロシア遠征]]の失敗後に[[エルバ島]]へ追放され、[[ワーテルローの戦い]]に敗れて[[セントヘレナ]]島で生涯を終えた。"],
+    ["トーマス・エジソン", "トーマス・アルバ・エジソンは、[[アメリカ合衆国]]の[[発明家]]、[[起業家]]。「発明王」と呼ばれる。[[蓄音機]]の発明や[[白熱電球]]の実用化などで知られ、生涯に1000件を超える[[特許]]を取得した。[[ニュージャージー州]]の[[メンロパーク]]に研究所を構えた。送電方式をめぐって[[ニコラ・テスラ]]らと「[[電流戦争]]」を繰り広げた。"],
+    ["インスタントラーメン", "インスタントラーメンは、お湯を注ぐなどの簡単な調理で食べられる[[ラーメン]]。1958年に[[日清食品]]の創業者である[[安藤百福]]が「[[チキンラーメン]]」を発売したのが始まりとされる。1971年には容器ごと調理できる「[[カップヌードル]]」が登場し、世界中に広まった。[[非常食]]としても利用される。"],
+    ["ティラノサウルス", "ティラノサウルスは、[[白亜紀]]末期の[[北アメリカ大陸]]に生息していた大型の[[肉食]][[恐竜]]。[[獣脚類]]に分類される。名前は[[ギリシア語]]で「暴君トカゲ」を意味する。巨大な頭部と強力な顎を持つ一方、[[前肢]]は非常に短かった。「スー」と呼ばれるほぼ完全な[[化石]]が[[シカゴ]]の[[フィールド自然史博物館]]に展示されている。"],
+    ["納豆", "納豆（なっとう）は、[[大豆]]を[[納豆菌]]で[[発酵]]させた日本の[[発酵食品]]。強い粘りと糸を引くのが特徴。古くは[[藁]]に包んで作られた。[[茨城県]][[水戸市]]の名産として知られ、ご飯にかけて[[朝食]]で食べられることが多い。"],
+    ["雷", "雷（かみなり）は、[[雲]]と雲の間、または雲と地面の間で起こる[[放電]]現象。主に[[積乱雲]]の中で発生し、強い光（[[稲妻]]）と大きな音を伴う。[[ベンジャミン・フランクリン]]は[[凧]]を使った実験で雷が[[電気]]であることを示したとされる。建物を守るため[[避雷針]]が設置される。"],
+    ["北海道", "北海道（ほっかいどう）は、日本の[[都道府県]]の一つで、道庁所在地は[[札幌市]]。面積は都道府県で最大。かつては[[蝦夷地]]と呼ばれ、[[アイヌ]]の人々が暮らしてきた。[[明治時代]]に[[開拓使]]が置かれ、本格的な開発が進んだ。[[じゃがいも]]などの農業や[[酪農]]が盛んで、[[さっぽろ雪まつり]]などの観光でも知られる。"],
+    ["ペンギン", "ペンギンは、[[鳥類]]ペンギン目に属する鳥の総称。主に[[南半球]]に分布する。飛ぶことはできないが、翼が変化した[[フリッパー]]で水中を巧みに泳ぐ。最大の種は[[コウテイペンギン]]で、[[南極大陸]]で繁殖する。赤道直下の[[ガラパゴス諸島]]に住む種もいる。"],
+    ["コーヒー", "コーヒーは、[[コーヒーノキ]]の種子を[[焙煎]]して粉にし、湯や水で抽出した[[飲料]]。[[カフェイン]]を含む。原産地は[[エチオピア]]とされ、[[イスラム世界]]を経て[[ヨーロッパ]]に広まった。現在の最大の生産国は[[ブラジル]]である。"],
+    ["野球", "野球（やきゅう）は、9人ずつの2チームが攻撃と守備を交互に行い、得点を競う[[球技]]。[[投手]]が投げたボールを[[打者]]が[[バット]]で打ち、塁を回って[[本塁]]に戻ると得点となる。[[アメリカ合衆国]]で発展し、日本でも[[プロ野球]]や[[阪神甲子園球場|甲子園]]の高校野球が高い人気を誇る。"]
+    ];
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    }[c]));
+    const KEEP = /[\p{P}\p{S}\s]/u;
+    const store = {
+        get(k) {
+            try {
+                return JSON.parse(localStorage.getItem(k) || "null")
+            } catch (e) {
+                return null
+            }
+        },
+        set(k, v) {
+            try {
+                localStorage.setItem(k, JSON.stringify(v))
+            } catch (e) {}
+        }
+    };
+    const clean = s => String(s).replace(/[\p{Cc}\p{Cf}]/gu, "");
+
+    /* ================= 記事の読み込み・表示 ================= */
+    function fromWiki(text) {
+        return text.replace(/\[(注\s*)?\d+\]/g, "").split(/\n+/).map(s => s.trim()).filter(Boolean).map(line => {
+            const segs = [];
+            let i = 0;
+            const re = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
+            let m;
+            while (m = re.exec(line)) {
+                if (m.index > i)
+                    segs.push({
+                        t: line.slice(i, m.index)
+                    });
+                segs.push({
+                    t: m[2] || m[1],
+                    link: true
+                });
+                i = re.lastIndex
+            }
+            if (i < line.length)
+                segs.push({
+                    t: line.slice(i)
+                });
+            return segs
+        });
+    }
+    function fromHTML(html) {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        doc.querySelectorAll("sup,style,script,table,figure,.mw-editsection,.reference,.mw-ref,.noprint,.infobox,.hatnote,.thumb,img,audio,video").forEach(n => n.remove());
+        const paras = [[]];
+        let title = "";
+        const push = (t, link) => {
+            if (!t)
+                return;
+            const p = paras[paras.length - 1];
+            const l = p[p.length - 1];
+            if (l && !l.link && !link)
+                l.t += t;
+            else
+                p.push({
+                    t,
+                    link: !!link
+                })
+        };
+        const brk = () => {
+            if (paras[paras.length - 1].length)
+                paras.push([])
+        };
+        const walk = n => {
+            for (const c of n.childNodes) {
+                if (c.nodeType === 3) {
+                    push(c.textContent.replace(/\s+/g, " "));
+                    continue
+                }
+                if (c.nodeType !== 1)
+                    continue;
+                const tg = c.tagName;
+                if (tg === "A") {
+                    const h = c.getAttribute("href") || "";
+                    const t = c.textContent;
+                    if (/#cite|cite_note|^#|Help:|File:|%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB:|ファイル:/.test(h) || !t.trim())
+                        push(t);
+                    else
+                        push(t, true);
+                    continue
+                }
+                if ((tg === "B" || tg === "STRONG") && !title)
+                    title = c.textContent.trim();
+                if (tg === "BR") {
+                    brk();
+                    continue
+                }
+                const block = /^(P|DIV|LI|UL|OL|H\d|DL|DD|DT|SECTION)$/.test(tg);
+                if (block)
+                    brk();
+                walk(c);
+                if (block)
+                    brk()
+            }
+        };
+        walk(doc.body);
+        const out = paras.map(p => p.map(s => ({
+            t: s.link ? s.t : s.t.replace(/\[(注\s*)?\d+\]/g, ""),
+            link: s.link
+        })).filter(s => s.t.trim() || !s.link)).filter(p => p.some(s => s.t.trim()));
+        for (const p of out) {
+            if (p[0] && !p[0].link)
+                p[0].t = p[0].t.replace(/^\s+/, "")
+        }
+        return {
+            paras: out,
+            title
+        };
+    }
+    function countLinks(paras) {
+        let n = 0;
+        paras.forEach(p => p.forEach(s => {
+            if (s.link)
+                s.id = n++
+        }));
+        return n
+    }
+    function charCount(paras) {
+        return paras.reduce((a, p) => a + p.reduce((b, s) => b + [...s.t].length, 0), 0)
+    }
+    function serialize(paras) {
+        return paras.map(p => p.map(s => s.link ? "[[" + clean(s.t).replace(/[\[\]]/g, "") + "]]" : clean(s.t).replace(/\[\[|\]\]/g, "")).join("")).join("\n")
+    }
+    function maskText(t) {
+        return [...t].map(c => KEEP.test(c) ? esc(c) : `<span class="m" data-c="${esc(c)}"></span>`).join("")
+    }
+    function renderWiki(el, o) {
+        el.innerHTML = `<p class="h">${o.all ? esc(o.title) : maskText(o.title)}</p>` + o.paras.map(p => "<p>" + p.map(s => {
+            if (!s.link)
+                return maskText(s.t);
+            const op = o.opened.includes(s.id),
+                last = o.opened[o.opened.length - 1] === s.id;
+            if (op)
+                return `<span class="lk op${last && !o.all ? " last" : ""}">${esc(s.t)}</span>`;
+            const act = !o.all && o.pick;
+            return `<span class="lk${act ? "" : " done"}${s.id === o.sel ? " sel" : ""}"${act ? ` data-id="${s.id}" role="button" tabindex="0" aria-label="リンク"` : ""}>${maskText(s.t)}</span>`;
+        }).join("") + "</p>").join("");
+    }
+    function drawSlots(n, open, pop) {
+        n = Math.min(n, 16);
+        open = Math.min(open, 16);
+        let h = "";
+        const per = Math.ceil(n / 2);
+        for (let k = 0; k < n; k++) {
+            const r = k < per ? 0 : 1,
+                j = r ? k - per : k,
+                cnt = r ? n - per : per;
+            const x = 140 + (cnt > 1 ? j * (140 / (cnt - 1)) : 70),
+                y = r ? 182 : 158;
+            h += `<ellipse cx="${x}" cy="${y}" rx="7" ry="5" fill="#3a0209"/>`;
+            if (k < open) {
+                const col = ["#f2b705", "#2b62c4", "#1f8a4c", "#ffffff"][k % 4];
+                h += `<g transform="translate(${x} ${y}) rotate(${r ? 20 : -20})"><rect x="-3" y="-4" width="40" height="8" rx="2" fill="${col}" stroke="#222"/><rect x="34" y="-9" width="6" height="18" rx="2" fill="#222"/></g>`
+            }
+        }
+        $("slots").innerHTML = h;
+        $("stage").classList.toggle("pop", !!pop);
+    }
+    const wikiURL = t => "https://ja.wikipedia.org/wiki/" + encodeURIComponent(t);
+
+    /* ================= Wikipediaから取得 ================= */
+    const API = "https://ja.wikipedia.org/w/api.php?format=json&origin=*&formatversion=2&";
+    async function wikiLead(title) {
+        const j = await fetch(API + "action=parse&prop=text&section=0&redirects=1&disableeditsection=1&page=" + encodeURIComponent(title)).then(r => r.json());
+        if (j.error || !j.parse)
+            throw new Error("notfound");
+        const doc = new DOMParser().parseFromString(j.parse.text, "text/html");
+        const root = doc.querySelector(".mw-parser-output") || doc.body;
+        const ps = [...root.children].filter(e => e.tagName === "P" && !e.classList.contains("mw-empty-elt") && e.textContent.trim());
+        const r = fromHTML(ps.map(p => p.outerHTML).join(""));
+        return {
+            paras: r.paras,
+            title: j.parse.title
+        };
+    }
+    const good = a => countLinks(a.paras) >= 5 && charCount(a.paras) >= 60;
+    async function randomTitles(n) {
+        const j = await fetch(API + `action=query&list=random&rnnamespace=0&rnlimit=${n}`).then(r => r.json());
+        return (j.query && j.query.random || []).map(x => x.title)
+    }
+
+    /* ================= 通信 ================= */
+    async function makeNet() {
+        if (window.KW_NET)
+            return window.KW_NET;
+        if (!FIREBASE_CONFIG.databaseURL)
+            throw new Error("noconfig");
+        const {initializeApp} = await import(FB + "firebase-app.js");
+        const D = await import(FB + "firebase-database.js");
+        const db = D.getDatabase(initializeApp(FIREBASE_CONFIG));
+        const R = (c, p) => D.ref(db, `rooms/${c}/${p}`);
+        return {
+            exists: async c => (await D.get(R(c, "state"))).exists(),
+            create: (c, s) => D.set(R(c, "state"), s),
+            join(c, pid, name) {
+                const pr = R(c, "players/" + pid);
+                const un = D.onValue(D.ref(db, ".info/connected"), s => {
+                    if (s.val()) {
+                        D.onDisconnect(pr).update({
+                            on: false
+                        });
+                        D.set(pr, {
+                            n: name,
+                            on: true,
+                            t: Date.now()
+                        })
+                    }
+                });
+                return () => {
+                    un();
+                    D.update(pr, {
+                        on: false
+                    })
+                }
+            },
+            on: (c, p, cb) => D.onValue(R(c, p), s => cb(s.val())),
+            tx: (c, fn) => D.runTransaction(R(c, "state"), fn),
+            set: (c, p, v) => D.set(R(c, p), v)
+        };
+    }
+
+    /* ================= 状態 ================= */
+    const O = {
+        net: null,
+        code: "",
+        pid: "",
+        name: "",
+        g: null,
+        players: {},
+        art: null,
+        artRaw: null,
+        sel: -1,
+        peek: false,
+        tv: false,
+        unsub: [],
+        viewKey: ""
+    };
+    O.pid = store.get("kwPid") || Math.random().toString(36).slice(2, 12);
+    store.set("kwPid", O.pid);
+    O.name = store.get("kwName") || "";
+    $("oName").value = O.name;
+    if (/^#[a-z0-9]{4}$/i.test(location.hash))
+        $("oCode").value = location.hash.slice(1).toLowerCase();
+    function oMsg(t, err) {
+        $("oMsg").textContent = t;
+        $("oMsg").className = err ? "err" : "small"
+    }
+    makeNet().then(n => {
+        O.net = n;
+        oMsg("名前を入れて、部屋を作るか参加してください。")
+    })
+    .catch(e => {
+        oMsg(e.message === "noconfig" ? "Firebaseの設定がまだです（index.htmlの FIREBASE_CONFIG を埋めてください）。" : "通信の準備に失敗しました。ページを再読み込みしてください。", true);
+        $("oCreate").disabled = $("oJoin").disabled = true
+    });
+
+    function norm(g) {
+        if (!g)
+            return g;
+        g.m = g.m || [];
+        g.o = g.o || [];
+        g.op = g.op || [];
+        g.sc = g.sc || {};
+        return g
+    }
+    const online = () => Object.entries(O.players || {}).filter(([p, v]) => v && v.on && typeof v.n === "string" && v.n.trim()).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)).map(([p, v]) => [p, clean(v.n).trim().slice(0, 12)]);
+    const nameOf = p => {
+        const m = O.g && O.g.m.find(x => x[0] === p);
+        if (m)
+            return m[1];
+        const v = O.players[p];
+        return v && v.n ? clean(v.n).slice(0, 12) : "？"
+    };
+    const curOf = g => g.o.length ? g.o[g.tu % g.o.length] : null;
+    const CH = "abcdefghjkmnpqrstuvwxyz23456789";
+    const randCode = () => Array.from({
+        length: 4
+    }, () => CH[Math.floor(Math.random() * CH.length)]).join("");
+
+    async function enter(create) {
+        const name = clean($("oName").value).trim().slice(0, 12);
+        if (!name) {
+            $("oName").focus();
+            oMsg("名前を入れてください", true);
+            return
+        }
+        if (!O.net)
+            return;
+        O.name = name;
+        store.set("kwName", name);
+        $("oCreate").disabled = $("oJoin").disabled = true;
+        oMsg("接続中…");
+        try {
+            let code;
+            if (create) {
+                for (let i = 0; i < 5; i++) {
+                    code = randCode();
+                    if (!(await O.net.exists(code)))
+                        break
+                }
+                await O.net.create(code, {
+                    ph: "lobby",
+                    k: "",
+                    tu: 0,
+                    gs: 0,
+                    nl: 0,
+                    ap: "",
+                    ak: "",
+                    ep: 0
+                });
+            }
+            else {
+                code = $("oCode").value.trim().toLowerCase();
+                if (!/^[a-z0-9]{4}$/.test(code)) {
+                    throw new Error("badcode")
+                }
+                if (!(await O.net.exists(code)))
+                    throw new Error("noroom")
+            }
+            O.code = code;
+            O.unsub.push(O.net.join(code, O.pid, name));
+            O.unsub.push(O.net.on(code, "players", v => {
+                O.players = v || {};
+                renderOnline()
+            }));
+            O.unsub.push(O.net.on(code, "state", v => {
+                O.g = norm(v);
+                renderOnline()
+            }));
+            O.unsub.push(O.net.on(code, "art", v => {
+                O.artRaw = v;
+                O.art = null;
+                renderOnline()
+            }));
+            history.replaceState(null, "", "#" + code);
+            $("oCodeShow").textContent = code.toUpperCase();
+            $("oEntry").classList.add("hide");
+            $("oRoom").classList.remove("hide");
+        } catch (e) {
+            oMsg(e.message === "badcode" ? "4文字の部屋コードを入れてください" : e.message === "noroom" ? "その部屋は見つかりません" : "接続できませんでした：" + (e.message || e), true)
+        }
+        $("oCreate").disabled = $("oJoin").disabled = false;
+    }
+    $("oCreate").onclick = () => enter(true);
+    $("oJoin").onclick = () => enter(false);
+    $("oLeave").onclick = () => {
+        O.unsub.forEach(f => {
+            try {
+                f()
+            } catch (e) {}
+        });
+        O.unsub = [];
+        O.g = null;
+        O.art = null;
+        O.artRaw = null;
+        O.players = {};
+        history.replaceState(null, "", location.pathname);
+        $("oRoom").classList.add("hide");
+        $("oEntry").classList.remove("hide");
+        drawSlots(10, 0, false);
+        oMsg("退出しました。")
+    };
+    $("oInvite").onclick = async () => {
+        const url = location.origin + location.pathname + "#" + O.code;
+        try {
+            await navigator.clipboard.writeText(url);
+            $("oInvite").textContent = "コピーしました"
+        } catch (e) {
+            $("oInvite").textContent = url
+        }
+        setTimeout(() => {
+            $("oInvite").textContent = "招待リンクをコピー"
+        }, 2500)
+    };
+
+    function getArt() {
+        const g = O.g,
+            a = O.artRaw;
+        if (!g || !g.ak || !a || a.k !== g.ak || typeof a.s !== "string")
+            return null;
+        if (!O.art || O.art.k !== a.k) {
+            const paras = fromWiki(a.s);
+            countLinks(paras);
+            O.art = {
+                k: a.k,
+                paras,
+                title: clean(a.t || "")
+            }
+        }
+        return O.art;
+    }
+
+    /* 全員が同じルールで状態を更新（トランザクション）。不正な操作は無視 */
+    function apply(g, from, a) {
+        const isMem = p => g.m.some(x => x[0] === p);
+        const newRound = m => {
+            g.m = m;
+            if (m.length < 2) {
+                Object.assign(g, {
+                    ph: "lobby",
+                    k: ""
+                });
+                return
+            }
+            const i = m.findIndex(x => x[0] === g.k);
+            g.k = m[(i + 1) % m.length][0];
+            for (const x of m)
+                if (!g.sc[x[0]])
+                    g.sc[x[0]] = [0, 0];
+            Object.assign(g, {
+                ph: "topic",
+                ap: "",
+                ak: "",
+                op: [],
+                gs: 0,
+                tu: 0,
+                o: [],
+                nl: 0,
+                r: null
+            });
+        };
+        const goodM = m => Array.isArray(m) && m.length <= 20 && m.every(x => Array.isArray(x) && typeof x[0] === "string" && typeof x[1] === "string");
+        switch (a.t) {
+        case "start":
+            if (g.ph !== "lobby" || !goodM(a.m) || a.m.length < 2)
+                return false;
+            g.sc = {};
+            g.k = "";
+            newRound(a.m);
+            return true;
+        case "art":
+            if (g.ph !== "topic" || !isMem(from) || from === g.k || !(a.n > 0))
+                return false;
+            {
+                const order = g.m.map(x => x[0]).filter(p => p !== g.k);
+                const st = Math.floor(Math.random() * order.length);
+                Object.assign(g, {
+                    ph: "play",
+                    ap: from,
+                    ak: String(a.k).slice(0, 20),
+                    nl: Math.min(a.n | 0, 300),
+                    op: [],
+                    gs: 0,
+                    tu: 0,
+                    o: order.slice(st).concat(order.slice(0, st)),
+                    r: null
+                })
+            }return true;
+        case "open":
+            if (g.ph !== "play" || g.gs || from !== curOf(g))
+                return false;
+            {
+                const id = a.id | 0;
+                if (id < 0 || id >= g.nl || g.op.includes(id))
+                    return false;
+                g.op.push(id);
+                g.gs = 1
+            }return true;
+        case "judge":
+            if (g.ph !== "play" || !g.gs || !isMem(from) || from === g.k)
+                return false;
+            if (a.v === "yes") {
+                const l = curOf(g);
+                if (g.sc[l])
+                    g.sc[l][0]++;
+                if (g.sc[g.k])
+                    g.sc[g.k][1]++;
+                g.r = {
+                    h: 1,
+                    l
+                };
+                g.ph = "result";
+                g.gs = 0;
+                return true
+            }
+            if (g.op.length >= g.nl) {
+                g.r = {
+                    h: 0,
+                    l: ""
+                };
+                g.ph = "result";
+                g.gs = 0;
+                return true
+            }
+            g.tu++;
+            g.gs = 0;
+            return true;
+        case "next":
+            if (g.ph !== "result" || !goodM(a.m))
+                return false;
+            newRound(a.m);
+            return true;
+        case "skip":
+            if (g.ph !== "play" || g.gs)
+                return false;
+            g.tu++;
+            return true;
+        case "redo":
+            if (g.ph !== "play" && g.ph !== "result")
+                return false;
+            Object.assign(g, {
+                ph: "topic",
+                ap: "",
+                ak: "",
+                op: [],
+                gs: 0,
+                r: null
+            });
+            return true;
+        case "lobby":
+            Object.assign(g, {
+                ph: "lobby",
+                ap: "",
+                ak: "",
+                op: [],
+                gs: 0,
+                r: null,
+                k: ""
+            });
+            return true;
+        }
+        return false;
+    }
+    function act(a) {
+        if (a.t === "start" || a.t === "next")
+            a.m = online();
+        return O.net.tx(O.code, cur => {
+            if (cur === null)
+                return cur;
+            const g = norm(cur);
+            return apply(g, O.pid, a) ? (g.ep = (g.ep || 0) + 1, g) : undefined
+        }).catch(() => {});
+    }
+
+    /* ================= お題パネル ================= */
+    let pend = null;
+    function setPend(a, msg) {
+        pend = a && countLinks(a.paras) ? a : null;
+        $("tInfo").innerHTML = pend ? `<span class="ok">${esc(msg || "取得しました")}：<b>${esc(pend.title || "（記事名未入力）")}</b>（${charCount(pend.paras)}文字・リンク${countLinks(pend.paras)}個）</span>` : `<span class="ng">${esc(msg || "リンクが見つかりません")}</span>`;
+        refreshSubmit();
+    }
+    const refreshSubmit = () => {
+        $("tSubmit").disabled = !(pend && pend.title)
+    };
+    function busy(on, t) {
+        for (const id of ["tFamous", "tRandom", "tFetch"])
+            $(id).disabled = on;
+        if (on)
+            $("tInfo").textContent = t || "取得中…"
+    }
+    async function tryTitles(titles, label) {
+        busy(true);
+        for (const t of titles) {
+            try {
+                const a = await wikiLead(t);
+                if (good(a)) {
+                    busy(false);
+                    setPend(a, label);
+                    return
+                }
+            } catch (e) {}
+        }
+        busy(false);
+        const b = BUILT[Math.floor(Math.random() * BUILT.length)];
+        setPend({
+            paras: fromWiki(b[1]),
+            title: b[0]
+        }, "Wikipediaに接続できなかったので内蔵お題を使います");
+    }
+    const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+    $("tFamous").onclick = () => tryTitles(shuffle(FAMOUS).slice(0, 4), "有名な記事から取得");
+    $("tRandom").onclick = async () => {
+        busy(true);
+        let ts = [];
+        try {
+            ts = await randomTitles(10)
+        } catch (e) {}
+        tryTitles(ts.length ? ts : shuffle(FAMOUS).slice(0, 3), "ランダムに取得")
+    };
+    $("tFetch").onclick = async () => {
+        const t = $("tTitle").value.trim();
+        if (!t)
+            return;
+        busy(true);
+        try {
+            const a = await wikiLead(t);
+            busy(false);
+            setPend(a, "取得しました")
+        } catch (e) {
+            busy(false);
+            setPend(null, "記事が見つかりませんでした")
+        }
+    };
+    $("tTitle").onkeydown = e => {
+        if (e.key === "Enter")
+            $("tFetch").click()
+    };
+    $("tPaste").addEventListener("paste", e => {
+        const cd = e.clipboardData;
+        if (!cd)
+            return;
+        const html = cd.getData("text/html"),
+            txt = cd.getData("text/plain");
+        e.preventDefault();
+        let a;
+        if (html) {
+            const r = fromHTML(html);
+            a = {
+                paras: r.paras,
+                title: r.title || $("tPasteTitle").value.trim()
+            };
+            if (r.title)
+                $("tPasteTitle").value = r.title
+        }
+        else
+            a = {
+                paras: fromWiki(txt),
+                title: $("tPasteTitle").value.trim()
+            };
+        e.target.value = "";
+        e.target.placeholder = "読み込み済み（貼り直すと上書き）";
+        setPend(a, "貼り付けを読み込みました")
+    });
+    $("tParse").onclick = () => {
+        const v = $("tPaste").value;
+        if (!v.trim())
+            return;
+        setPend({
+            paras: fromWiki(v),
+            title: $("tPasteTitle").value.trim()
+        }, "読み込みました");
+        $("tPaste").value = ""
+    };
+    $("tPasteTitle").oninput = () => {
+        if (pend) {
+            pend.title = $("tPasteTitle").value.trim();
+            refreshSubmit()
+        }
+    };
+    function resetTopic() {
+        pend = null;
+        $("tInfo").textContent = "";
+        $("tTitle").value = "";
+        $("tPaste").value = "";
+        $("tPasteTitle").value = "";
+        refreshSubmit();
+        busy(false)
+    }
+    $("tSubmit").onclick = async () => {
+        if (!pend || !pend.title)
+            return;
+        const k = Math.random().toString(36).slice(2, 10);
+        const s = serialize(pend.paras);
+        const n = countLinks(fromWiki(s));
+        if (!n)
+            return;
+        $("tSubmit").disabled = true;
+        try {
+            await O.net.set(O.code, "art", {
+                k,
+                t: clean(pend.title).slice(0, 120),
+                s,
+                by: O.pid
+            });
+            await act({
+                t: "art",
+                k,
+                n
+            })
+        }
+        catch (e) {
+            $("tInfo").innerHTML = `<span class="ng">送信できませんでした</span>`;
+            $("tSubmit").disabled = false
+        }
+    };
+
+    /* ================= 画面 ================= */
+    function renderOnline() {
+        try {
+            render()
+        } catch (e) {
+            console.error(e)
+        }
+    }
+    function render() {
+        const g = O.g,
+            me = O.pid,
+            main = $("oMain"),
+            tpl = $("oTopicTpl");
+        if (!O.code)
+            return;
+        if (!g) {
+            main.innerHTML = `<p class="status">部屋の情報を読み込み中…</p>`;
+            return
+        }
+        const cu = g.ph === "play" ? curOf(g) : null;
+        const list = g.ph === "lobby" ? online() : g.m;
+        const on = new Set(online().map(x => x[0]));
+        $("oMem").innerHTML = list.map(x => `<li class="${x[0] === me ? "me " : ""}${x[0] === g.k && g.ph !== "lobby" ? "k " : ""}${x[0] === cu ? "cur" : ""}"${on.has(x[0]) ? "" : ' style="opacity:.5"'}>${esc(x[1])}${x[0] === me ? "（あなた）" : ""}${x[0] === g.k && g.ph !== "lobby" ? "・黒ひげ" : ""}${on.has(x[0]) ? "" : "（離席）"}</li>`).join("");
+        const rows = Object.keys(g.sc).filter(p => g.m.some(x => x[0] === p));
+        $("oScoreBox").classList.toggle("hide", !rows.length);
+        $("oScore").innerHTML = rows.map(p => `<tr><td>${esc(nameOf(p))}</td><td class="r">${g.sc[p][0] | 0}</td><td class="r">${g.sc[p][1] | 0}</td></tr>`).join("");
+        const isK = me === g.k,
+            inGame = g.m.some(x => x[0] === me);
+        const bar = g.ph === "lobby" ? "" : `<details class="hostbar"><summary class="small">進行が止まったとき</summary><div class="row">${g.ph === "play" && !g.gs ? '<button data-h="skip">この番を飛ばす</button>' : ""}${g.ph === "play" || g.ph === "result" ? '<button data-h="redo">お題を出し直す</button>' : ""}<button data-h="lobby">待機室に戻る</button></div></details>`;
+        const vk = [g.ph, g.k, g.ak, inGame].join("|");
+        if (g.ph !== "topic") {
+            document.body.appendChild(tpl);
+            tpl.classList.add("hide")
+        }
+        if (g.ph === "lobby") {
+            drawSlots(10, 0, false);
+            const n = online().length;
+            main.innerHTML = `<h2>待機中（${n}人）</h2><p>参加者がそろったら、誰か1人がゲーム開始を押してください。</p><button class="pri big" id="oStart" ${n < 2 ? "disabled" : ""}>ゲーム開始</button>`;
+            $("oStart").onclick = () => act({
+                t: "start"
+            });
+        } else if (g.ph === "topic") {
+            drawSlots(10, 0, false);
+            if (O.viewKey !== vk || !main.contains(tpl)) {
+                document.body.appendChild(tpl);
+                main.innerHTML = `<p class="center"><span class="tag">黒ひげ</span></p><p class="disp center" style="font-size:28px">${esc(nameOf(g.k))}</p>` +
+                (isK ? `<p class="status center">あなたが黒ひげです。ほかの誰かがお題を出すのを待ちましょう。</p>` :
+                inGame ? `<p class="center">黒ひげ以外の誰か1人がお題を出してください。</p>` : `<p class="status">次のラウンドから参加できます。</p>`) + `<div id="oTopicSlot"></div>` + bar;
+                if (!isK && inGame) {
+                    $("oTopicSlot").appendChild(tpl);
+                    tpl.classList.remove("hide");
+                    resetTopic()
+                }
+            }
+        } else if (g.ph === "play") {
+            const art = getArt();
+            if (!art) {
+                main.innerHTML = `<p class="status">記事を受信中…</p>` + bar
+            }
+            else {
+                const myTurn = cu === me && !g.gs;
+                if (!myTurn)
+                    O.sel = -1;
+                drawSlots(g.nl, g.op.length, false);
+                main.innerHTML = `<div class="turn"><div><span class="small">開ける番</span><div class="disp">${esc(nameOf(cu))}${cu === me ? "（あなた）" : ""}</div></div><div class="small">リンク ${g.op.length}/${g.nl} 公開</div></div>` +
+                (!isK ? `<div class="row" style="margin-bottom:8px"><button id="oTv">${O.tv ? "お題を隠す" : "お題を見る"}</button><button id="oPeek">${O.peek ? "伏せ字に戻す" : "中身をのぞく"}</button></div>${O.tv ? `<p class="secret panel" style="margin:0 0 8px"><span class="small">お題：</span><b>${esc(art.title)}</b></p>` : ""}` : "") +
+                `<div class="wiki${O.peek && !isK ? " peekon" : ""}" id="oWiki"></div>` +
+                (g.gs ? `<div class="center" style="margin-top:14px"><p class="disp" style="font-size:22px">${isK ? "あなたの回答タイム！口頭で答えてください" : "黒ひげ " + esc(nameOf(g.k)) + " が回答中"}</p>` +
+                (!isK && inGame ? `<div class="row" style="justify-content:center"><button class="pri" data-j="yes">正解</button><button data-j="no">不正解</button><button data-j="pass">パス</button></div><p class="small">誰か1人が判定ボタンを押してください</p>` : "") + `</div>`
+                : myTurn ? `<div style="margin-top:12px"><p class="small">開けたい青いリンクをタップして選んでください</p><button class="pri" id="oOpen" ${O.sel < 0 ? "disabled" : ""}>このリンクを開ける</button></div>`
+                : `<p class="small" style="margin-top:12px">${esc(nameOf(cu))} さんがリンクを選んでいます…</p>`) + bar;
+                renderWiki($("oWiki"), {
+                    paras: art.paras,
+                    title: art.title,
+                    opened: g.op,
+                    sel: O.sel,
+                    all: false,
+                    pick: myTurn
+                });
+                if (myTurn) {
+                    $("oWiki").onclick = e => {
+                        const el = e.target.closest(".lk[data-id]");
+                        if (!el)
+                            return;
+                        O.sel = +el.dataset.id;
+                        renderOnline()
+                    };
+                    $("oOpen").onclick = () => {
+                        if (O.sel < 0)
+                            return;
+                        const id = O.sel;
+                        O.sel = -1;
+                        O.peek = false;
+                        act({
+                            t: "open",
+                            id
+                        })
+                    }
+                }
+                if (!isK) {
+                    $("oTv").onclick = () => {
+                        O.tv = !O.tv;
+                        renderOnline()
+                    };
+                    $("oPeek").onclick = () => {
+                        O.peek = !O.peek;
+                        renderOnline()
+                    }
+                }
+                main.querySelectorAll("[data-j]").forEach(b => b.onclick = () => act({
+                    t: "judge",
+                    v: b.dataset.j
+                }));
+            }
+        } else if (g.ph === "result") {
+            const art = getArt(),
+                r = g.r || {};
+            drawSlots(g.nl, g.op.length, !!r.h);
+            main.innerHTML = `<p class="boom">${r.h ? "ドカン！" : "逃げ切り！"}</p><p class="center">${r.h ? `${esc(nameOf(g.k))}が正解。最後に開けた ${esc(nameOf(r.l))} がアウト！` : `リンクを全部開けても当たらず。黒ひげ ${esc(nameOf(g.k))} の負け`}</p>` +
+            (art ? `<p class="answer center">${esc(art.title)}</p><p class="center"><a href="${wikiURL(art.title)}" target="_blank" rel="noopener">Wikipediaで記事を見る</a></p><div class="wiki peekon" id="oWiki"></div>` : "") +
+            `<button class="pri big" id="oNext" style="margin-top:14px">次のラウンド</button>` + bar;
+            if (art)
+                renderWiki($("oWiki"), {
+                    paras: art.paras,
+                    title: art.title,
+                    opened: g.op,
+                    sel: -1,
+                    all: true,
+                    pick: false
+                });
+            $("oNext").onclick = () => act({
+                t: "next"
+            });
+        }
+        if (g.ph !== "play") {
+            O.peek = false;
+            O.tv = false
+        }
+        main.querySelectorAll("[data-h]").forEach(b => b.onclick = () => act({
+            t: b.dataset.h
+        }));
+        O.viewKey = vk;
+    }
+    drawSlots(10, 0, false);
+    </script>
+</body>
+</html>
